@@ -1,0 +1,37 @@
+#!/bin/sh
+
+# for dir in */; do
+#     cd "$dir"
+#     for file in *-MassTamilan.fm.mp3; do
+#         # The [ -f "$file" ] check ensures the file exists before trying to rename it
+#         # [ -f "$file" ] && mv "$file" "${file/-MassTamilan.fm/}"
+# 		[ -f "$file" ] && echo "$file"
+#     done
+#     cd ..
+# done
+# The below script removes  my_string from filename
+# my_string="TamilBeat.Com_-_"
+# find . -type f -name "*$my_string*.mp3" | while read -r file; do
+#     new=$(echo "$file" | sed "s/$my_string//")
+#     echo "Renaming: $file -> $new"
+#     mv "$file" "$new"
+# done
+
+# The below script ensures there are no spaces in the filenames
+
+find . -type f -name "* *" | while read -r file; do
+    # 1. Separate the folder path from the actual filename
+    dir=$(dirname "$file")
+    base=$(basename "$file")
+
+    # 2. Replace spaces with underscores only in the filename
+    new_base=$(echo "$base" | tr ' ' '_')
+    new_file="$dir/$new_base"
+
+    # 3. Preview the changes
+    echo "Replacing spaces: $file -> $new_file"
+    # mv "$file" "$new_file"
+done
+
+# The below script fixes the replay gain
+# rsgain easy -S -l -14 /data/audio/tamil/

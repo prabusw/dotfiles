@@ -5,4 +5,6 @@ LATITUDE=11.9
 LONGITUDE=79.8
 
 # Uncomment to pass extra cmomand_args
-command_args="-t 2500"
+# command_args="-t 2500"
+command_args="-t 3500 -T 5000"
+

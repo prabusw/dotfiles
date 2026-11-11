@@ -132,6 +132,10 @@ NAME and ARGS as in `use-package'."
         (goto-char cursor-pos))
     (message "This buffer is not visiting a file!")))
 
+(use-feature recentf
+  :init
+  (recentf-mode 1))
+
 (use-package helpful
   :ensure t
   :init
@@ -721,9 +725,30 @@ or \"journal\"; the file list comes from the matching gemini project."
   :hook (org-mode . org-transclusion-mode)
   )
 
+(use-package pdf-tools
+  :ensure t
+  :config
+  (pdf-loader-install))
+
 (use-package org-noter
   :ensure t
-  )
+  :after (org pdf-tools))
+
+;; Optional: PDF links in Org files
+(use-package org-pdftools
+  :ensure t
+  :hook (org-mode . org-pdftools-setup-link))
+
+(use-package nov
+  :ensure t
+  :mode ("\\.epub\\'" . nov-mode)
+  :config
+  (setq nov-text-width 80)
+
+  (defun my-nov-font-setup ()
+    (face-remap-add-relative 'shr-text :family "Bookerly"
+                             :height 1.0))
+  (add-hook 'nov-mode-hook 'my-nov-font-setup))
 
 (use-package markdown-mode
   :ensure t

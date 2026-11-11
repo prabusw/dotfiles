@@ -1,7 +1,7 @@
 # Dotfiles for running SwayWM on Alpine Linux
 
 Dotfiles related to running SwayWM on Alpine Linux along with all the
-related tools listed below can be found in this repository.
+related tools listed below can be found in this repository. Detailed explanation on how these tools fit together can be found in my [site](https://prabu.freeddns.org "site").
 
 ![ScreenShot](Screenshots/2024-08-25_21-02-19.png )
 
