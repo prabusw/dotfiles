@@ -6,5 +6,5 @@ LONGITUDE=79.8
 
 # Uncomment to pass extra cmomand_args
 # command_args="-t 2500"
-command_args="-t 3500 -T 5000"
+command_args="-d 120 -t 3500 -T 5000"
 

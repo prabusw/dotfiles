@@ -24,6 +24,7 @@
 ;; This is a fork of ox-gemini (20240221.2127, revision 50818de823b7).
 
 ;; Changes in this fork:
+;; - Brackets are not used to highlight links.
 ;; - id: links resolve to the target file (.gmi).  An unresolvable id
 ;;   follows `org-export-with-broken-links' (stop, ignore or mark; per
 ;;   file with "#+OPTIONS: broken-links:mark").
@@ -40,7 +41,7 @@
 ;; - No anchors, so links to headings, targets, code lines and ids in
 ;;   the same document are exported as plain text.
 ;; - Links in titles and footnote definitions are not clickable, so
-;;   the target is printed after the text, as "[text] (target)".
+;;   they appear as plain text and their targets are not shown.
 ;; - No escape for fences, so a line starting with ``` inside a source,
 ;;   example or fixed-width block ends the preformatted block early.
 
@@ -126,9 +127,9 @@ properties.  INFO is a plist with export options."
           (org-ascii-table table contents info)))
 
 ;; Links: Gemtext has no inline links, so each link is exported as its
-;; description in brackets, and the targets are listed as `=>' lines
-;; after the section.  A list item that is only a link is exported as
-;; that `=>' line directly and left out of the section's list.
+;; description, and the targets are listed as `=>' lines after the
+;; section.  A list item that is only a link is exported as that `=>'
+;; line directly and left out of the section's list.
 
 (defun org-gemini--id-destination (link info)
   "Return the absolute file name an id LINK points to, or nil.
@@ -223,24 +224,15 @@ of links.  INFO is a plist."
   "Transcode a LINK object from Org to Gemtext.
 DESC is its description, if any.  INFO is a plist.
 
-A link with a target is exported as its text in brackets; its `=>'
-line is added after the section (see `org-gemini--describe-links').
-Without a target (see `org-gemini--linkable-p') it is exported as
-plain text.  An id that cannot be resolved is handled as
-`org-export-with-broken-links' says."
+A link with a target is exported as its plain text; its `=>' line is
+added after the section (see `org-gemini--describe-links').  Without a
+target (see `org-gemini--linkable-p') it is exported as plain text.  An
+id that cannot be resolved is handled as `org-export-with-broken-links'
+says."
   ;; Resolve only to signal `org-link-broken' for an unknown id.
   (when (equal (org-element-property :type link) "id")
     (org-export-resolve-id-link link info))
-  (let ((text (if (org-string-nw-p desc) desc (org-element-property :raw-link link))))
-    (cond
-     ((not (org-gemini--linkable-p link info)) text)
-     ((plist-get info :ascii-links-to-notes) (format "[%s]" text))
-     ;; No link line will follow (footnote definitions, document title),
-     ;; where `ox-ascii' turns `:ascii-links-to-notes' off: keep the target.
-     (t (let ((target (org-gemini--link-target link info)))
-          (if (equal text target)
-              (format "[%s]" text)
-            (format "[%s] (%s)" text (url-encode-url target))))))))
+  (if (org-string-nw-p desc) desc (org-element-property :raw-link link)))
 
 (defun org-gemini-item (item contents info)
   "Generate a Gemtext item from the org CONTENTS.
@@ -351,9 +343,7 @@ CONTENTS is the transcoded contents string.  INFO is a plist
 holding export options."
   (let ((title (org-export-data (when (plist-get info :with-title)
                                   (plist-get info :title))
-                                ;; No link footer can follow the title.
-                                (org-combine-plists
-                                 info '(:ascii-links-to-notes nil)))))
+                                info)))
     (concat
      (unless (string= title "")
        (format "# %s\n\n" title))
