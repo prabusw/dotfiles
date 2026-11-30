@@ -9,7 +9,9 @@
    '("5ec088e25ddfcfe37b6ae7712c9cb37fd283ea5df7ac609d007cafa27dab6c64"
      default))
  '(package-selected-packages nil)
- '(safe-local-variable-values '((org-hugo-auto-export-on-save . t))))
+ '(safe-local-variable-values
+   '((org-src-preserve-indentation . t)
+     (org-hugo-auto-export-on-save . t))))
 
 (custom-set-faces
  ;; custom-set-faces was added by Custom.
