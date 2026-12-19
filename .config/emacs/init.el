@@ -393,22 +393,14 @@ NAME and ARGS as in `use-package'."
 (defvar my/org-html-directory (file-truename "/data/myhome/prabu/org/html_site")
   "Directory where exported html files should be stored.")
 
-(defvar my/sitemap-exclude-files '("20260517153259-index.org" "20260513193407-about.org")
-  "Files published normally, but omitted from auto-generated sitemaps.")
+(defvar my/toplevel-pages '("20260517153259-index.org" "20260513193407-about.org")
+  "Top-level pages: left out of the sitemaps, and used in Gemini export. ")
 
 (defvar my/publish-site-script "publish_site"
   "This is a shell script to push changes to the server.")
 
-(defvar my/site-scss-file (expand-file-name "css/simple.scss" org-roam-directory))
-
-(defvar my/site-css-output (expand-file-name "style.css" my/org-html-directory))
-
-(defun my/compile-site-css ()
-  "Compile simple.scss to style.css via dart-sass."
-  (call-process "sass" nil "*sass-compile*" nil my/site-scss-file my/site-css-output))
-
 (defun my/org-html-preamble (_info)
-  "Top nav bar, matching simple.scss's structure."
+  "Top nav bar, matches the strucutre in style.css."
   (concat
    "<nav class=\"topnav\">\n"
    "  <div class=\"topnav-links\">\n"
@@ -419,17 +411,46 @@ NAME and ARGS as in `use-package'."
    "  </div>\n"
    "</nav>\n"))
 
-(defun my/gemini-nav-block ()
+(defvar my/org-html-postamble
+  ;; "<p class=\"date\">Page created on: %d<br>Last updated on: %C</p>"
+  "<span>Page created: %d</span><span>Last updated: %C</span>"
+  "Postamble for html pages: note creation date and last modification date.")
+
+(defun my/gemini-header-block ()
   "Site nav block, gemtext link-line format."
   (concat
    "=> notes.gmi\tNotes\n"
    "=> journal.gmi\tJournal\n"
    "=> about.gmi\tAbout\n"
    "\n"))
+(defun my/gemini-footer-block (info)
+    "Footer with note dates and links back to the section list and home."
+    (let* ((file (plist-get info :input-file))
+           (journal (and file (string-suffix-p ".journal.org" file)))
+           (index (if journal "journal.gmi" "notes.gmi"))
+           (label (if journal "All journal entries" "All notes"))
+           (date (org-export-get-date info "%F"))
+           (updated (and file
+                         (format-time-string
+                          "%F" (file-attribute-modification-time
+                                (file-attributes file))))))
+      (concat "\n"
+              (when (and (stringp date) (not (string-empty-p date)))
+                (format "Page created: %s\n" date))
+              (when updated
+                (format "Last updated: %s\n" updated))
+              (format "\n=> %s\t%s\n=> index.gmi\tHome\n" index label))))
 
-(defun my/org-gemini-add-nav (result)
-  "Prepend the site nav block to RESULT, an exported gemini page."
-  (concat (my/gemini-nav-block) result))
+
+(defun my/org-gemini-add-nav (orig contents info)
+  "Wrap `org-gemini-template': header on the pages listed in
+`my/gemini-header-files', footer on all the others."
+  (let ((file (file-name-nondirectory (or (plist-get info :input-file) ""))))
+    (if (member file my/toplevel-pages)
+        (concat (my/gemini-header-block)
+                (funcall orig contents info))
+      (concat (funcall orig contents info)
+              (my/gemini-footer-block info)))))
 
 (defun my/sitemap-sorted-files (project-name)
   "Return (PROJECT . FILES) for PROJECT-NAME, newest first.
@@ -438,7 +459,7 @@ Drops the project's own sitemap file, which `org-publish-get-base-files'
 always includes, plus `my/sitemap-exclude-files'."
   (let* ((project (assoc project-name org-publish-project-alist))
          (excluded (cons (plist-get (cdr project) :sitemap-filename)
-                         my/sitemap-exclude-files))
+                         my/toplevel-pages))
          (files (seq-remove
                  (lambda (f) (member (file-name-nondirectory f) excluded))
                  (org-publish-get-base-files project))))
@@ -487,7 +508,8 @@ SUBTITLE, if given, is emitted as a ## line right after the title."
 (use-feature ox-html
   :custom
   (org-html-validation-link nil)
-  (org-html-htmlize-output-type 'css))
+  (org-html-htmlize-output-type 'css)
+  (org-html-metadata-timestamp-format "%Y-%m-%d"))
 
 (use-package ox-gemini
   :ensure nil
@@ -496,7 +518,7 @@ SUBTITLE, if given, is emitted as a ## line right after the title."
   ;; Verbatim text and inline source use same backticks as inline
   ;; code.
   (setq org-ascii-verbatim-format "`%s`")
-  (advice-add 'org-gemini-template :filter-return #'my/org-gemini-add-nav))
+  (advice-add 'org-gemini-template :around #'my/org-gemini-add-nav))
 
 (use-feature ox-publish
   :after ox
@@ -513,6 +535,7 @@ SUBTITLE, if given, is emitted as a ## line right after the title."
            :with-toc 3
            :section-numbers nil
            :html-preamble my/org-html-preamble
+           :html-postamble ,my/org-html-postamble
            :html-head-include-default-style nil
            :html-head-extra "<link rel=\"stylesheet\" href=\"/style.css\">\n<link rel=\"alternate\" type=\"application/atom+xml\" title=\"Notes\" href=\"/notes.xml\">"
            :auto-sitemap t
@@ -540,6 +563,7 @@ SUBTITLE, if given, is emitted as a ## line right after the title."
            :with-toc nil
            :section-numbers nil
            :html-preamble my/org-html-preamble
+           :html-postamble ,my/org-html-postamble
            :html-head-include-default-style nil
            :html-head-extra "<link rel=\"stylesheet\" href=\"/style.css\">\n<link rel=\"alternate\" type=\"application/atom+xml\" title=\"Journal\" href=\"/journal.xml\">"
            :auto-sitemap t
@@ -577,9 +601,8 @@ SUBTITLE, if given, is emitted as a ## line right after the title."
   (org-id-update-id-locations (org-roam--list-files org-roam-directory))
   (org-publish "notes-html" t)
   (org-publish "journal-html" t)
-  (my/compile-site-css)
   (my/trigger-syncthing-scan)
-  (message "Published complete HTML + compiled CSS to %s" my/site-css-output))
+  (message "Published complete HTML"))
 
 (defun my/publish-complete-gemini-site ()
   "Force-export every org-roam note, Journal to gemini."
@@ -598,7 +621,6 @@ SUBTITLE, if given, is emitted as a ## line right after the title."
   (require 'org-id)
   (org-id-update-id-locations (org-roam--list-files org-roam-directory))
   (org-publish "all-sites")
-  (my/compile-site-css)
   (my/trigger-syncthing-scan)
   (message "Publishing to both html and gemini completed."))
 
