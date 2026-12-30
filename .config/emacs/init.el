@@ -582,8 +582,20 @@ SUBTITLE, if given, is emitted as a ## line right after the title."
            :sitemap-title "Prabu's Journal"
            ;; :sitemap-function ,(my/gemini-sitemap-function-for "journal-gemini" "Daily entries, newest first"))
            :sitemap-function ,(my/gemini-sitemap-function-for "journal-gemini"))
+          ("attach-html"
+           :base-directory ,(expand-file-name "data" org-roam-directory)
+           :base-extension "jpg\\|JPG\\|jpeg\\|png\\|gif\\|webp"
+           :recursive t
+           :publishing-directory ,(expand-file-name "data" my/org-html-directory)
+           :publishing-function org-publish-attachment)
+          ("attach-gemini"
+           :base-directory ,(expand-file-name "data" org-roam-directory)
+           :base-extension "jpg\\|JPG\\|jpeg\\|png\\|gif\\|webp"
+           :recursive t
+           :publishing-directory ,(expand-file-name "data" my/org-gemini-directory)
+           :publishing-function org-publish-attachment)
           ("all-sites"
-           :components ("notes-html" "notes-gemini" "journal-html" "journal-gemini")))))
+           :components ("notes-html" "notes-gemini" "journal-html" "journal-gemini" "attach-html" "attach-gemini")))))
 
 
 (defun my/trigger-syncthing-scan ()
@@ -601,6 +613,7 @@ SUBTITLE, if given, is emitted as a ## line right after the title."
   (org-id-update-id-locations (org-roam--list-files org-roam-directory))
   (org-publish "notes-html" t)
   (org-publish "journal-html" t)
+  (org-publish "attach-html" t)
   (my/trigger-syncthing-scan)
   (message "Published complete HTML"))
 
@@ -612,6 +625,7 @@ SUBTITLE, if given, is emitted as a ## line right after the title."
   (org-id-update-id-locations (org-roam--list-files org-roam-directory))
   (org-publish "notes-gemini" t)
   (org-publish "journal-gemini" t)
+  (org-publish "attach-gemini" t) 
   (my/trigger-syncthing-scan)
   (message "Published complete gemini site"))
 
@@ -670,13 +684,19 @@ so this Emacs session doesn't block while publishing."
       (org-link-display-format (org-element-property :raw-value h)))))
 
 (defun my/feed--content (file)
-    "Body of FILE as HTML, exported by Org (no title, table of contents or page frame)."
-    (with-temp-buffer
-      (insert-file-contents file)
-      (setq default-directory (file-name-directory file))
-      (delay-mode-hooks (org-mode))
-      (org-export-as 'html nil nil t
-                     '(:with-toc nil :section-numbers nil :with-broken-links mark))))
+  "Body of FILE as HTML, exported by Org (no title, table of contents or page frame)."
+  (with-temp-buffer
+    (insert-file-contents file)
+    (setq default-directory (file-name-directory file))
+    (delay-mode-hooks (org-mode))
+    (setq buffer-file-name file)        ; lets attachment: links resolve
+    (unwind-protect
+        (org-export-as 'html nil nil t
+                       (list :with-toc nil :section-numbers nil
+                             :with-broken-links 'mark
+                             :base-directory org-roam-directory)) ; relative paths
+      (set-buffer-modified-p nil)
+      (setq buffer-file-name nil))))
 
 (defun my/feed-entries (name)
   "Return the newest `my/feed-limit' entries of feed NAME as plists.
