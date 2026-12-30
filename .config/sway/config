@@ -186,6 +186,8 @@ for_window [app_id="lagrange"] {
 
 xwayland disable
 
+xwayland disable
+
 include /etc/sway/config.d/*
 
 exec openrc -U gui

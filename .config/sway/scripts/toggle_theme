@@ -1,16 +1,16 @@
 #!/bin/sh
 set -u
 
-DARK_THEME="Nordic-darker"
-LIGHT_THEME="Nordic-Polar"
+DARK_THEME="Adwaita"
+LIGHT_THEME="Adwaita"
 
 DARK_ICONS="Nordzy-dark"
 LIGHT_ICONS="Nordzy"
 
 SWAY_CONFIG_DIR="$HOME/.config/sway"
 SWAY_THEMES_DIR="$SWAY_CONFIG_DIR/themes"
-SWAY_DARK_CONFIG="$SWAY_THEMES_DIR/nord.conf"
-SWAY_LIGHT_CONFIG="$SWAY_THEMES_DIR/nord_light.conf"
+SWAY_DARK_CONFIG="$SWAY_THEMES_DIR/adwaita_dark.conf"
+SWAY_LIGHT_CONFIG="$SWAY_THEMES_DIR/adwaita_light.conf"
 GTK3_CONFIG="$HOME/.config/gtk-3.0/settings.ini"
 FOOT_THEMES_DIR="$HOME/.config/foot/themes"
 FOOT_DARK_CONFIG="$FOOT_THEMES_DIR/dark.ini"
@@ -72,10 +72,10 @@ if [ "${1:-}" = "init" ]; then
     exit 0
 fi
 
-CURRENT_GTK_THEME=$(gsettings get org.gnome.desktop.interface gtk-theme)
-CURRENT_GTK_THEME=$(echo "$CURRENT_GTK_THEME" | tr -d "'")
+CURRENT_COLOR_SCHEME=$(gsettings get org.gnome.desktop.interface color-scheme)
+CURRENT_COLOR_SCHEME=$(echo "$CURRENT_COLOR_SCHEME" | tr -d "'")
 
-if [ "$CURRENT_GTK_THEME" = "$DARK_THEME" ]; then
+if [ "$CURRENT_COLOR_SCHEME" = "prefer-dark" ]; then
     set_light_theme
 else
     set_dark_theme
