@@ -201,8 +201,7 @@ NAME and ARGS as in `use-package'."
 
 (use-package embark
   :ensure t
-  :bind (("C-." . embark-act)
-         ("C-S-y" . embark-consult-kill-ring))
+  :bind (("C-." . embark-act))
   :init
   (setq prefix-help-command #'embark-prefix-help-command)
   )
@@ -228,11 +227,11 @@ NAME and ARGS as in `use-package'."
   (corfu-popupinfo-mode 1)
   ;; Visual tweaks for the documentation child-frame
   (setq corfu-popupinfo-parameters
-      '((vertical-scroll-bars . nil)
-        (horizontal-scroll-bars . nil)
-        (inner-border-width . 1)
-        (left-fringe . 8)
-        (right-fringe . 8))))
+        '((vertical-scroll-bars . nil)
+          (horizontal-scroll-bars . nil)
+          (inner-border-width . 1)
+          (left-fringe . 8)
+          (right-fringe . 8))))
 
 (defun my-cape-keyword-setup ()
   "Add keyword completion to the current buffer."
@@ -267,31 +266,27 @@ NAME and ARGS as in `use-package'."
          ("C-x M-g"	. magit-dispatch)
          ("C-c M-g"	. magit-file-dispatch)))
 
-(defvar my/auto-tangle-files
-  '("20260510115218-emacs_config_file.org"
-    "20240317205837-swaywm.org"
-    "20260616190442-sway_configuration_file.org"
-    "20260617160421-sway_theme_toggle_script.org"
-    "20240317210436-btrbk.org"
-    "20260926215135-source_for_css.org"
-    "20261011150111-ox_gemini.org"
-    "20260529152048-graph_js.org"
-    "20260529114550-gen_graph.org"
-    "20260531212337-neighbour-loader_js.org"
-    "20260601134637-neighbour_utils_js.org"
-    "20260601135932-mobile_menu_js.org"
-    "20260601144841-search_js.org"))
+(defvar my/auto-tangle-list-file
+  (expand-file-name "~/.config/emacs/auto_tangle_list")
+  "Path to the file containing filenames to auto-tangle (one per line).")
+
+(defun my/auto-tangle-p (file)
+  "Return non-nil if FILE's name is listed in `my/auto-tangle-list-file'."
+  (when (and file (file-readable-p my/auto-tangle-list-file))
+    (let ((name (file-name-nondirectory file)))
+      (with-temp-buffer
+        (insert-file-contents my/auto-tangle-list-file)
+        (member name (split-string (buffer-string) "\n" t "[ \t\r]+"))))))
+
 (defun my-org-mode-setup ()
   (electric-indent-local-mode -1)
-  (when (and buffer-file-name
-             (member (file-name-nondirectory buffer-file-name)
-                     my/auto-tangle-files))
+  (when (my/auto-tangle-p buffer-file-name)
     (add-hook 'after-save-hook #'org-babel-tangle nil t)))
 
 (use-feature org
   :custom
   (org-return-follows-link t) ;;Allows links to be opened without C-c C-o in emacs
-  (org-id-link-to-org-use-id t) ;; Adds properties to record org ID's to non-roam files too
+  (org-id-link-to-org-use-id 'create-if-interactive);; Adds properties to record org ID's to non-roam files too
   (org-agenda-files '("/data/myhome/prabu/org/agenda"
                       ))
   (org-log-done t)
