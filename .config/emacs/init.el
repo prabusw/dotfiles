@@ -267,7 +267,7 @@ NAME and ARGS as in `use-package'."
          ("C-c M-g"	. magit-file-dispatch)))
 
 (defvar my/auto-tangle-list-file
-  (expand-file-name "~/.config/emacs/auto_tangle_list")
+  (expand-file-name "auto_tangle_list" user-emacs-directory)
   "Path to the file containing filenames to auto-tangle (one per line).")
 
 (defun my/auto-tangle-p (file)
@@ -285,10 +285,11 @@ NAME and ARGS as in `use-package'."
 
 (use-feature org
   :custom
+  (org-directory "/data/myhome/prabu/org/")
+  (org-agenda-files (list (expand-file-name "agenda" org-directory)))
   (org-return-follows-link t) ;;Allows links to be opened without C-c C-o in emacs
   (org-id-link-to-org-use-id 'create-if-interactive);; Adds properties to record org ID's to non-roam files too
-  (org-agenda-files '("/data/myhome/prabu/org/agenda"
-                      ))
+
   (org-log-done t)
   (org-todo-keywords '((sequence "TODO(t)" "WAIT(w@/!)" "|" "DONE(d!)" "CANCELED(c@)")))
   (org-tag-alist '((:startgroup . nil)
@@ -333,7 +334,7 @@ NAME and ARGS as in `use-package'."
   :custom
   (org-roam-v2-ack t)
   (org-roam-completion-everywhere t)
-  (org-roam-directory (file-truename "/data/myhome/prabu/org/Resources"))
+  (org-roam-directory(expand-file-name "Resources" org-directory))
   (org-roam-dailies-directory ".")
   (org-roam-dailies-capture-templates
    '(("d" "default" entry
@@ -382,10 +383,10 @@ NAME and ARGS as in `use-package'."
 (use-package org-roam-ui
   :ensure t)
 
-(defvar my/org-gemini-directory (file-truename "/data/myhome/prabu/org/gemini")
+(defvar my/org-gemini-directory (expand-file-name "gemini" org-directory)
     "Directory where exported Gemini files should be stored.")
 
-(defvar my/org-html-directory (file-truename "/data/myhome/prabu/org/html_site")
+(defvar my/org-html-directory (expand-file-name "html_site" org-directory)
   "Directory where exported html files should be stored.")
 
 (defvar my/toplevel-pages '("20260517153259-index.org" "20260513193407-about.org")
